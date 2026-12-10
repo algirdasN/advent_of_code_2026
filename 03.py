@@ -16,16 +16,9 @@ def main():
 
     matches = 0
     for offset in range(1, max_square):
-        square_mask = 1
-        square_mask <<= offset
-        square_mask += 1
-
         for row in range(max_y - offset):
-            temp_mask = square_mask
             common_mask = row_masks[row] & row_masks[row + offset]
-            for _ in range(max_x - offset):
-                matches += (common_mask & temp_mask) == temp_mask
-                temp_mask <<= 1
+            matches += (common_mask & (common_mask >> offset)).bit_count()
 
     print(matches)
 
