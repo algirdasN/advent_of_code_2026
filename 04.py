@@ -24,6 +24,9 @@ def main():
 
     print(sum(solve_pattern(p) for p in patterns))
 
+    mega_pattern = [i for p in patterns for i in p]
+    print(solve_pattern(mega_pattern))
+
 
 if __name__ == "__main__":
     main()
