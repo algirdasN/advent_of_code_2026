@@ -21,19 +21,24 @@ def solve_simple(grid):
 
 
 def solve_rotation(grid):
-    max_x = len(grid)
-    max_y = len(grid[0])
-    max_square = min(max_x, max_y)
+    tree_list = []
+    tree_set = set()
+    for i, row in enumerate(grid):
+        for j, cell in enumerate(row):
+            if cell == "#":
+                tree_list.append((i, j))
+                tree_set.add((i, j))
 
     matches = 0
-    for offset in range(1, max_square):
-        for row in range(max_x - offset):
-            for column in range(max_y - offset):
-                for i in range(offset):
-                    matches += "#" == grid[row][column + i] \
-                               == grid[row + i][column + offset] \
-                               == grid[row + offset][column + offset - i] \
-                               == grid[row + offset - i][column]
+    for i, tree in enumerate(tree_list):
+        for other in tree_list[i:]:
+            vec = (other[0] - tree[0], other[1] - tree[1])
+            if vec[0] < 0 or vec[1] <= 0:
+                continue
+
+            if (tree[0] + vec[1], tree[1] - vec[0]) in tree_set and \
+                    (tree[0] + vec[0] + vec[1], tree[1] - vec[0] + vec[1]) in tree_set:
+                matches += 1
 
     print(matches)
 
