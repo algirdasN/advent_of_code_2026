@@ -33,13 +33,18 @@ def resolve_command(value, command):
     return result if result < 10000 else value
 
 
-def run_round(values, commands):
-    new_values = set(values)
-    for val in values:
-        for com in commands:
-            new_values.add(resolve_command(val, com))
+def search(values, commands, rounds=None):
+    seen = set(values)
+    new = set(values)
 
-    return new_values
+    n = 0
+    while new and (rounds is None or rounds > n):
+        new = {r for val in new for com in commands if
+            (r := resolve_command(val, com)) not in seen}
+        seen |= new
+        n += 1
+
+    return seen
 
 
 def main():
@@ -47,16 +52,10 @@ def main():
         commands = file.read().split(" ")
 
     values = {0}
-    for i in range(3):
-        values = run_round(values, commands)
-
+    values = search(values, commands, 3)
     print(sum(values))
 
-    last_count = 0
-    while last_count != len(values):
-        last_count = len(values)
-        values = run_round(values, commands)
-
+    values = search(values, commands)
     print(sum(values))
 
 
