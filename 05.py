@@ -7,7 +7,7 @@ DIV_PATTERN = re.compile(r"\[/(\d)]")
 REPLACE_PATTERN = re.compile(r"\[(\d)->(\d)]")
 
 
-@functools.lru_cache()
+@functools.lru_cache(maxsize=None)
 def resolve_command(value, command):
     if m := DIGIT_PATTERN.match(command):
         result = value * 10 + int(m.group(1))
@@ -34,7 +34,7 @@ def resolve_command(value, command):
 
 
 def run_round(values, commands):
-    new_values = set()
+    new_values = set(values)
     for val in values:
         for com in commands:
             new_values.add(resolve_command(val, com))
