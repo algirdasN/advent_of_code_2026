@@ -10,24 +10,27 @@ REPLACE_PATTERN = re.compile(r"\[(\d)->(\d)]")
 @functools.lru_cache()
 def resolve_command(value, command):
     if m := DIGIT_PATTERN.match(command):
-        return value * 10 + int(m.group(1))
+        result = value * 10 + int(m.group(1))
 
-    if m := MULT_PATTERN.match(command):
-        return value * int(m.group(1))
+    elif m := MULT_PATTERN.match(command):
+        result = value * int(m.group(1))
 
-    if m := DIV_PATTERN.match(command):
-        return value // int(m.group(1))
+    elif m := DIV_PATTERN.match(command):
+        result = value // int(m.group(1))
 
-    if m := REPLACE_PATTERN.match(command):
-        return int(str(value).replace(m.group(1), m.group(2)))
+    elif m := REPLACE_PATTERN.match(command):
+        result = int(str(value).replace(m.group(1), m.group(2)))
 
-    if command == "[oct]":
-        return int(oct(value)[2:])
+    elif command == "[oct]":
+        result = int(oct(value)[2:])
 
-    if command == "[bksp]":
-        return value // 10
+    elif command == "[bksp]":
+        result = value // 10
 
-    raise RuntimeError("Invalid command")
+    else:
+        raise RuntimeError("Invalid command")
+
+    return result if result < 10000 else value
 
 
 def run_round(values, commands):
@@ -45,6 +48,13 @@ def main():
 
     values = {0}
     for i in range(3):
+        values = run_round(values, commands)
+
+    print(sum(values))
+
+    last_count = 0
+    while last_count != len(values):
+        last_count = len(values)
         values = run_round(values, commands)
 
     print(sum(values))
