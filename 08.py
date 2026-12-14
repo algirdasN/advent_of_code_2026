@@ -1,14 +1,7 @@
 import math
 
 
-def main():
-    with open("data/08.txt") as file:
-        data = file.read().splitlines()
-
-    seed = data[0].split(": ")[1]
-    start = int(data[1].split(": ")[1])
-    length = int(data[2].split(": ")[1])
-
+def solve_password(seed, start, length):
     seed_length = len(seed)
     letter_positions = list(range(start, start + length))
 
@@ -25,7 +18,19 @@ def main():
 
         letter_positions = new_positions
 
-    print("".join(seed[p - 1] for p in letter_positions))
+    return "".join(seed[p - 1] for p in letter_positions)
+
+
+def main():
+    with open("data/08.txt") as file:
+        data = file.read().splitlines()
+
+    seed = data[0].split(": ")[1]
+    start = int(data[1].split(": ")[1])
+    length = int(data[2].split(": ")[1])
+
+    print(solve_password(seed, start, length))
+    print(solve_password(seed, 100000000000000 + start, length))
 
 
 if __name__ == "__main__":
