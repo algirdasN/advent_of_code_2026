@@ -1,5 +1,3 @@
-import sys
-
 EMPTY = set()
 
 BLOCKS = {
@@ -110,38 +108,43 @@ def has_loop(grid, x, y):
     return False
 
 
-def walk(grid, i, j):
-    if i == len(grid):
-        return True
+def get_next_empty_cell(grid, x):
+    for i, row in enumerate(grid[x:]):
+        for j, cell in enumerate(row):
+            if cell == ".":
+                return i + x, j
 
-    next_i = i if j < len(grid[0]) - 1 else i + 1
-    next_j = j + 1 if j < len(grid[0]) - 1 else 0
+    raise RuntimeError("no empty cells")
 
-    if grid[i][j] != ".":
-        return walk(grid, next_i, next_j)
 
-    blocks = get_blocks(grid, i, j)
-    links = get_links(grid, i, j)
+def get_allowed_traces(grid, x, y):
+    blocks = get_blocks(grid, x, y)
+    links = get_links(grid, x, y)
 
-    allowed = ({k for k, v in BLOCKS.items() if blocks <= v}
-               & {k for k, v in LINKS.items() if links <= v})
-
-    for trace in allowed:
-        grid[i][j] = trace
-        if has_loop(grid, i, j):
-            if all(cell != "." for row in grid for cell in row):
-                return True
-            break
-
-        if walk(grid, next_i, next_j):
-            return True
-
-    grid[i][j] = "."
-    return False
+    return ({k for k, v in BLOCKS.items() if blocks <= v}
+            & {k for k, v in LINKS.items() if links <= v})
 
 
 def fill_grid(grid):
-    walk(grid, 0, 0)
+    nxt = get_next_empty_cell(grid, 0)
+    stck = [(nxt, get_allowed_traces(grid, *nxt))]
+
+    while stck:
+        (x, y), allowed = stck[-1]
+        if not allowed:
+            stck.pop(-1)
+            grid[x][y] = "."
+            continue
+
+        trace = allowed.pop()
+        grid[x][y] = trace
+        if has_loop(grid, x, y):
+            if all(cell != "." for row in grid for cell in row):
+                break
+            continue
+
+        nxt = get_next_empty_cell(grid, x)
+        stck.append((nxt, get_allowed_traces(grid, *nxt)))
 
 
 def calculate_cost(grid):
@@ -165,5 +168,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.setrecursionlimit(100_000)
     main()
