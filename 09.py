@@ -1,3 +1,5 @@
+import time
+
 EMPTY = set()
 
 BLOCKS = {
@@ -108,15 +110,6 @@ def has_loop(grid, x, y):
     return False
 
 
-def get_next_empty_cell(grid, x):
-    for i, row in enumerate(grid[x:]):
-        for j, cell in enumerate(row):
-            if cell == ".":
-                return i + x, j
-
-    raise RuntimeError("no empty cells")
-
-
 def get_allowed_traces(grid, x, y):
     blocks = get_blocks(grid, x, y)
     links = get_links(grid, x, y)
@@ -126,24 +119,29 @@ def get_allowed_traces(grid, x, y):
 
 
 def fill_grid(grid):
-    nxt = get_next_empty_cell(grid, 0)
+    empty_cells = [(i, j) for i, row in enumerate(grid) for j, cell in enumerate(row) if
+        cell == "."]
+    pointer = 0
+    nxt = empty_cells[0]
     stck = [(nxt, get_allowed_traces(grid, *nxt))]
 
-    while stck:
+    while True:
         (x, y), allowed = stck[-1]
         if not allowed:
             stck.pop(-1)
             grid[x][y] = "."
+            pointer -= 1
             continue
 
         trace = allowed.pop()
         grid[x][y] = trace
         if has_loop(grid, x, y):
-            if all(cell != "." for row in grid for cell in row):
+            if pointer == len(empty_cells) - 1:
                 break
             continue
 
-        nxt = get_next_empty_cell(grid, x)
+        pointer += 1
+        nxt = empty_cells[pointer]
         stck.append((nxt, get_allowed_traces(grid, *nxt)))
 
 
@@ -160,11 +158,13 @@ def main():
     with open("data/09.txt") as file:
         grid = [[cell for cell in row] for row in file.read().splitlines()]
 
+    start = time.perf_counter()
     populate_grid(grid)
     print(calculate_cost(grid))
 
     fill_grid(grid)
     print(calculate_cost(grid))
+    print(time.perf_counter() - start)
 
 
 if __name__ == "__main__":
