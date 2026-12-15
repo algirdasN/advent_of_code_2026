@@ -1,3 +1,7 @@
+import sys
+
+EMPTY = set()
+
 BLOCKS = {
     "|": {(0, -1), (0, 1)},
     "-": {(-1, 0), (1, 0)},
@@ -6,7 +10,6 @@ BLOCKS = {
     "L": {(0, -1), (1, 0)},
     "J": {(0, 1), (1, 0)},
     "#": {(0, 1), (1, 0), (0, -1), (-1, 0)},
-    ".": set(),
 }
 
 LINKS = {
@@ -16,8 +19,6 @@ LINKS = {
     "7": {(0, -1), (1, 0)},
     "L": {(-1, 0), (0, 1)},
     "J": {(-1, 0), (0, -1)},
-    "#": set(),
-    ".": set(),
 }
 
 COSTS = {
@@ -32,16 +33,16 @@ COSTS = {
 
 def get_blocks(grid, x: int, y: int):
     blocks = set()
-    if x == 0 or (1, 0) in BLOCKS[grid[x - 1][y]]:
+    if x == 0 or (1, 0) in BLOCKS.get(grid[x - 1][y], EMPTY):
         blocks.add((-1, 0))
 
-    if x == len(grid) - 1 or (-1, 0) in BLOCKS[grid[x + 1][y]]:
+    if x == len(grid) - 1 or (-1, 0) in BLOCKS.get(grid[x + 1][y], EMPTY):
         blocks.add((1, 0))
 
-    if y == 0 or (0, 1) in BLOCKS[grid[x][y - 1]]:
+    if y == 0 or (0, 1) in BLOCKS.get(grid[x][y - 1], EMPTY):
         blocks.add((0, -1))
 
-    if y == len(grid[0]) - 1 or (0, -1) in BLOCKS[grid[x][y + 1]]:
+    if y == len(grid[0]) - 1 or (0, -1) in BLOCKS.get(grid[x][y + 1], EMPTY):
         blocks.add((0, 1))
 
     return blocks
@@ -49,16 +50,16 @@ def get_blocks(grid, x: int, y: int):
 
 def get_links(grid, x: int, y: int):
     links = set()
-    if x > 0 and (1, 0) in LINKS[grid[x - 1][y]]:
+    if x > 0 and (1, 0) in LINKS.get(grid[x - 1][y], EMPTY):
         links.add((-1, 0))
 
-    if x < len(grid) - 1 and (-1, 0) in LINKS[grid[x + 1][y]]:
+    if x < len(grid) - 1 and (-1, 0) in LINKS.get(grid[x + 1][y], EMPTY):
         links.add((1, 0))
 
-    if y > 0 and (0, 1) in LINKS[grid[x][y - 1]]:
+    if y > 0 and (0, 1) in LINKS.get(grid[x][y - 1], EMPTY):
         links.add((0, -1))
 
-    if y < len(grid[0]) - 1 and (0, -1) in LINKS[grid[x][y + 1]]:
+    if y < len(grid[0]) - 1 and (0, -1) in LINKS.get(grid[x][y + 1], EMPTY):
         links.add((0, 1))
 
     return links
@@ -96,6 +97,53 @@ def populate_grid(grid):
             j = 0
 
 
+def has_loop(grid, x, y):
+    curr = (x, y)
+    prev_dir = next(iter(LINKS[grid[x][y]]))
+    while grid[curr[0]][curr[1]] != ".":
+        next_dir = next(iter(LINKS[grid[curr[0]][curr[1]]] - {prev_dir}))
+        prev_dir = (-next_dir[0], -next_dir[1])
+        curr = (curr[0] + next_dir[0], curr[1] + next_dir[1])
+        if curr == (x, y):
+            return True
+
+    return False
+
+
+def walk(grid, i, j):
+    if i == len(grid):
+        return True
+
+    next_i = i if j < len(grid[0]) - 1 else i + 1
+    next_j = j + 1 if j < len(grid[0]) - 1 else 0
+
+    if grid[i][j] != ".":
+        return walk(grid, next_i, next_j)
+
+    blocks = get_blocks(grid, i, j)
+    links = get_links(grid, i, j)
+
+    allowed = ({k for k, v in BLOCKS.items() if blocks <= v}
+               & {k for k, v in LINKS.items() if links <= v})
+
+    for trace in allowed:
+        grid[i][j] = trace
+        if has_loop(grid, i, j):
+            if all(cell != "." for row in grid for cell in row):
+                return True
+            break
+
+        if walk(grid, next_i, next_j):
+            return True
+
+    grid[i][j] = "."
+    return False
+
+
+def fill_grid(grid):
+    walk(grid, 0, 0)
+
+
 def calculate_cost(grid):
     total = 0
     for i, row in enumerate(grid):
@@ -112,6 +160,10 @@ def main():
     populate_grid(grid)
     print(calculate_cost(grid))
 
+    fill_grid(grid)
+    print(calculate_cost(grid))
+
 
 if __name__ == "__main__":
+    sys.setrecursionlimit(100_000)
     main()
